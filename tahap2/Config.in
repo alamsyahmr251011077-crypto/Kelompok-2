@@ -1,0 +1,2 @@
+source "$BR2_EXTERNAL_IOTGW_PATH/package/sensor-sim/Config.in"
+source "$BR2_EXTERNAL_IOTGW_PATH/package/ctxsw-test/Config.in"
