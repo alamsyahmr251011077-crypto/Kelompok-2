@@ -1,0 +1,12 @@
+[Unit]
+Description=IoT Gateway Sensor Simulator (token 002)
+After=mosquitto.service network.target
+Wants=mosquitto.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/bin/sensor_sim.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
