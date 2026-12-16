@@ -1,1 +1,6 @@
-# diisi oleh Orang 8
+config BR2_PACKAGE_SENSOR_SIM
+	bool "sensor-sim"
+	depends on BR2_PACKAGE_PYTHON3
+	select BR2_PACKAGE_PYTHON_PAHO_MQTT
+	help
+	  Simulator sensor MQTT untuk IoT Gateway (Kelompok 2, token 002).
