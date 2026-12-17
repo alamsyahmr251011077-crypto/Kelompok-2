@@ -1,0 +1,84 @@
+diff --git a/arch/x86/entry/syscalls/syscall_64.tbl b/arch/x86/entry/syscalls/syscall_64.tbl
+index ced2a1d..95ad6e4 100644
+--- a/arch/x86/entry/syscalls/syscall_64.tbl
++++ b/arch/x86/entry/syscalls/syscall_64.tbl
+@@ -439,3 +439,4 @@
+ 547	x32	pwritev2		compat_sys_pwritev64v2
+ # This is the end of the legacy x32 range.  Numbers 548 and above are
+ # not special and are not to be used for x32-specific syscalls.
++548	common	get_ctxsw		sys_get_ctxsw
+diff --git a/include/linux/syscalls.h b/include/linux/syscalls.h
+index 66c06fc..8027e87 100644
+--- a/include/linux/syscalls.h
++++ b/include/linux/syscalls.h
+@@ -1329,4 +1329,6 @@ int __sys_getsockopt(int fd, int level, int optname, char __user *optval,
+ 		int __user *optlen);
+ int __sys_setsockopt(int fd, int level, int optname, char __user *optval,
+ 		int optlen);
++struct ctxsw_info;
++asmlinkage long sys_get_ctxsw(pid_t pid, struct ctxsw_info __user *out);
+ #endif
+diff --git a/kernel/Makefile b/kernel/Makefile
+index 9fe7223..c3413ae 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -206,3 +206,4 @@ $(obj)/kheaders.md5: $(obj)/kheaders-srclist FORCE
+ 	$(call filechk,kheaders_md5sum)
+ 
+ clean-files := kheaders.md5 kheaders-srclist kheaders-objlist
++obj-y += get_ctxsw.o
+diff --git a/kernel/get_ctxsw.c b/kernel/get_ctxsw.c
+new file mode 100644
+index 0000000..789b3b4
+--- /dev/null
++++ b/kernel/get_ctxsw.c
+@@ -0,0 +1,49 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * get_ctxsw: mengembalikan jumlah context switch suatu proses.
++ * IoT Gateway - Kelompok 2 - token 002
++ */
++#include <linux/kernel.h>
++#include <linux/syscalls.h>
++#include <linux/sched.h>
++#include <linux/pid.h>
++#include <linux/rcupdate.h>
++#include <linux/string.h>
++#include <linux/uaccess.h>
++
++#define IOTGW_TOKEN "002"
++
++struct ctxsw_info {
++	unsigned long voluntary;
++	unsigned long involuntary;
++	unsigned long total;
++	char token[16];
++};
++
++SYSCALL_DEFINE2(get_ctxsw, pid_t, pid, struct ctxsw_info __user *, out)
++{
++	struct task_struct *p;
++	struct ctxsw_info info;
++
++	memset(&info, 0, sizeof(info));
++
++	rcu_read_lock();
++	p = pid ? find_task_by_vpid(pid) : current;
++	if (!p) {
++		rcu_read_unlock();
++		return -ESRCH;
++	}
++	info.voluntary = p->nvcsw;
++	info.involuntary = p->nivcsw;
++	rcu_read_unlock();
++
++	info.total = info.voluntary + info.involuntary;
++	strscpy(info.token, IOTGW_TOKEN, sizeof(info.token));
++
++	pr_info("[IOTGW token %s] get_ctxsw pid=%d vol=%lu invol=%lu\n",
++		info.token, pid, info.voluntary, info.involuntary);
++
++	if (copy_to_user(out, &info, sizeof(info)))
++		return -EFAULT;
++	return 0;
++}
