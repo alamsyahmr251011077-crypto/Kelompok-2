@@ -1,0 +1,14 @@
+# Fragmen reduksi kernel - O3 - Kelompok 2 (IoT Gateway, x86_64, QEMU)
+# Dilapis di atas konfigurasi kernel bawaan Buildroot qemu_x86_64.
+# Opsi yang sudah nonaktif di konfigurasi bawaan tidak berpengaruh.
+# CONFIG_SOUND is not set
+# CONFIG_USB_SUPPORT is not set
+# CONFIG_DRM is not set
+# CONFIG_FB is not set
+# CONFIG_WLAN is not set
+# CONFIG_BT is not set
+# CONFIG_XEN is not set
+# CONFIG_BTRFS_FS is not set
+# CONFIG_XFS_FS is not set
+# CONFIG_NFS_FS is not set
+# CONFIG_INPUT_MOUSE is not set
