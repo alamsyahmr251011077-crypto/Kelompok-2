@@ -1,1 +1,4 @@
-# diisi oleh Orang 10
+config BR2_PACKAGE_CTXSW_TEST
+	bool "ctxsw-test"
+	help
+	  Program uji syscall get_ctxsw (B2) - Kelompok 2, token 002.
