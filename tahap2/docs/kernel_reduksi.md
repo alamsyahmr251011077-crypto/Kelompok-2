@@ -29,4 +29,16 @@ Total MISSING: 0
 - IP eth0: 10.0.2.15
 
 ## Kesimpulan
+Reduksi kernel (O4) pada linux-6.18.7 berhasil dilakukan tanpa menghilangkan opsi wajib systemd (Total MISSING: 0) dan sistem tetap berjalan stabil saat runtime (running, 0 unit gagal, serta jaringan aktif dengan IP 10.0.2.15).
 
+Opsi yang dipertahankan dan alasannya:
+
+DEVTMPFS, CGROUPS, SYSFS, PROC_FS, TMPFS, TMPFS_POSIX_ACL, TMPFS_XATTR, AUTOFS_FS, EXT4_FS: diperlukan untuk sistem berkas virtual, manajemen cgroup, atribut izin, dan mounting rootfs oleh systemd.
+
+INOTIFY_USER, SIGNALFD, TIMERFD, EPOLL, FHANDLE, NET, UNIX: diperlukan untuk event loop, komunikasi antarproses/unit, dan soket lokal systemd.
+
+VIRTIO_BLK, VIRTIO_NET, SERIAL_8250_CONSOLE: diperlukan agar disk virtual, antarmuka jaringan QEMU, dan konsol serial ttyS0 tetap berfungsi.
+
+Masalah yang ditemukan dan solusinya:
+
+Pada verifikasi kernel pasca-reduksi, tidak ada opsi systemd yang hilang (Total MISSING: 0) dan tidak ada unit yang gagal saat runtime. (Jika ingin menyebut masalah jaringan sebelumnya di sisi overlay: antarmuka guest bernama ens3 sehingga sempat tidak mendapat IP karena aturan bawaan hanya mencocokkan eth0; solusinya menambahkan 20-wired.network dengan Name=e* dan mengaktifkan systemd-networkd.)
