@@ -14,9 +14,9 @@
 | CONFIG_INPUT_MOUSE | Tanpa mouse |
 
 ## Ukuran kernel (diisi penguji)
-- bzImage baseline (tanpa fragmen): 5751808 byte
+- bzImage baseline (tanpa fragmen): 6665216 byte
 - bzImage setelah reduksi: 5751808 byte
-- Selisih: 0 byte
+- Selisih: 943408 byte
 
 ## Opsi yang ternyata harus dikembalikan karena sistem gagal boot
 Tidak ada. Sistem boot normal dengan seluruh opsi reduksi diterapkan (Linux 6.18.7): systemd berjalan, jaringan DHCP dan layanan mosquitto serta sensor-sim aktif.
