@@ -1,0 +1,11 @@
+[Unit]
+Description=Mosquitto MQTT Broker (IoT Gateway, token 002)
+After=network.target
+
+[Service]
+ExecStart=/usr/sbin/mosquitto -c /etc/mosquitto/mosquitto.conf
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
