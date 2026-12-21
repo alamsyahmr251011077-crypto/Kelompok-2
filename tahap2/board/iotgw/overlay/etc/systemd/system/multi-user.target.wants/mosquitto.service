@@ -1,1 +1,1 @@
-/usr/lib/systemd/system/mosquitto.service
+/etc/systemd/system/mosquitto.service
