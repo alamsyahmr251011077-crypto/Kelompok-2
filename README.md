@@ -104,3 +104,202 @@ Lakukan pengujian menggunakan VirtualBox dengan langkah berikut:
 ### 7. Pengukuran hasil
 
 Setelah pengujian selesai, catat ukuran ISO, penggunaan RAM saat idle, waktu boot, jumlah paket, dan port yang terbuka sebagai data untuk analisis perbandingan pada Tahap 3.
+
+---
+
+# Tahap 2 – IoT Gateway (Buildroot)
+
+Pada Tahap 2, pengembangan Nexus OS dilanjutkan dengan membangun sistem Linux minimal menggunakan Buildroot. Berbeda dengan Tahap 1 yang menggunakan distro berbasis desktop XFCE, Tahap 2 berfokus pada sistem IoT Gateway yang ringan dan berjalan melalui emulator QEMU.
+
+Sistem ini dibangun menggunakan arsitektur x86_64 dengan kernel Linux yang telah dimodifikasi serta menggunakan systemd sebagai init system.
+
+## Spesifikasi Sistem
+
+| Komponen | Keterangan |
+|---|---|
+| Nama Sistem | IoT Gateway |
+| Build System | Buildroot LTS 2026.02.3 |
+| Kernel | Linux 6.18.7 |
+| Arsitektur | x86_64 |
+| Init System | systemd |
+| Emulator | QEMU |
+| RAM QEMU | 512 MB |
+| CPU QEMU | 2 Core |
+| Root Filesystem | ext2 |
+| Token Kelompok | 002 |
+
+## Fitur dan Kustomisasi
+
+### 1. IoT Gateway dengan MQTT
+
+Menggunakan Mosquitto sebagai broker MQTT untuk komunikasi antarperangkat IoT.
+
+### 2. Sensor Simulator
+
+Menggunakan Python 3 dan paho-mqtt untuk menjalankan simulator sensor suhu dan kelembapan.
+
+Simulator mengirimkan data secara otomatis setiap 5 detik melalui topic:
+
+`iotgw/sensor/dht`
+
+Data yang dikirim meliputi:
+- Temperatur (`temp_c`)
+- Kelembapan (`humidity`)
+- Timestamp (`ts`)
+- Token kelompok (`token`)
+
+### 3. Systemd Service
+
+Mosquitto dan sensor simulator dikonfigurasi sebagai layanan systemd agar berjalan otomatis ketika sistem melakukan boot.
+
+### 4. Manajemen Pengguna
+
+Sistem menggunakan hostname `iotgw` dan menyediakan pengguna non-root bernama `iot`.
+
+Banner login menampilkan identitas:
+
+`IoT Gateway Kelompok 2 - Token 002`
+
+### 5. Reduksi Kernel
+
+Dilakukan pengurangan konfigurasi kernel dengan menonaktifkan sejumlah fitur yang tidak diperlukan oleh sistem IoT Gateway.
+
+Hasil reduksi ukuran kernel:
+
+| Konfigurasi | Ukuran |
+|---|---:|
+| Baseline | 6.665.216 byte |
+| Setelah Reduksi | 5.751.808 byte |
+| Penghematan | 13,70% |
+
+### 6. Modifikasi Kernel – System Call get_ctxsw
+
+Menambahkan system call baru bernama `get_ctxsw` dengan nomor syscall 548 (jenis B2).
+
+System call ini digunakan untuk membaca jumlah context switch suatu proses, meliputi:
+- Voluntary context switch.
+- Involuntary context switch.
+- Total context switch.
+
+Pengujian dilakukan menggunakan program `ctxsw-test`.
+
+## Struktur Direktori Tahap 2
+
+```text
+tahap2/
+├── configs/
+│   ├── iotgw_defconfig
+│   └── fragments/
+├── board/
+│   └── iotgw/
+│       ├── overlay/
+│       ├── users.table
+│       └── fragments/
+├── package/
+│   ├── ctxsw-test/
+│   └── sensor-sim/
+├── patches/
+│   └── linux/
+├── scripts/
+│   └── check_kernel_opts.sh
+├── docs/
+├── run.sh
+├── PERSIAPAN.md
+├── external.desc
+├── external.mk
+└── Config.in
+```
+
+## Cara Build dan Menjalankan Sistem
+
+### Persiapan
+
+Pastikan Buildroot 2026.02.3 telah tersedia pada lingkungan Linux.
+
+Clone repository:
+
+```bash
+git clone https://github.com/alamsyahmr251011077-crypto/Kelompok-2.git
+```
+
+Atur lokasi external tree:
+
+```bash
+export T2=$HOME/Kelompok-2/tahap2
+```
+
+### Konfigurasi Buildroot
+
+Masuk ke direktori Buildroot:
+
+```bash
+cd ~/buildroot
+```
+
+Jalankan konfigurasi:
+
+```bash
+make BR2_EXTERNAL=$T2 iotgw_defconfig
+```
+
+Gabungkan seluruh fragmen konfigurasi:
+
+```bash
+./support/kconfig/merge_config.sh -m .config $T2/configs/fragments/*.txt
+```
+
+Perbarui konfigurasi:
+
+```bash
+make olddefconfig
+```
+
+### Build Sistem
+
+Jalankan proses build:
+
+```bash
+make 2>&1 | tee ~/build.log
+```
+
+### Menjalankan IoT Gateway
+
+Setelah proses build selesai, jalankan:
+
+```bash
+$T2/run.sh
+```
+
+Sistem akan dijalankan melalui QEMU menggunakan kernel `bzImage` dan root filesystem `rootfs.ext2`.
+
+Untuk keluar dari QEMU tekan:
+
+`Ctrl + A`, kemudian `X`.
+
+## Hasil Pengujian
+
+Berdasarkan pengujian Tahap 2, diperoleh hasil sebagai berikut:
+
+| Parameter | Hasil |
+|---|---:|
+| Jumlah Paket | 24 |
+| Ukuran Kernel | 5.751.808 byte |
+| Ukuran Root Filesystem | 400 MB |
+| Root Filesystem Terpakai | 73,7 MB |
+| Penggunaan RAM Saat Idle | 35–36 MB |
+| Rata-rata Waktu Boot | 16,101 detik |
+| Penghematan Ukuran Kernel | 13,70% |
+
+Pengujian juga membuktikan bahwa:
+- Sistem berhasil melakukan boot hingga login.
+- Mosquitto dan sensor simulator berjalan otomatis.
+- Jaringan mendapatkan alamat IP melalui DHCP.
+- System call `get_ctxsw` berhasil dijalankan.
+- Hasil system call sesuai dengan data context switch pada `/proc/<pid>/status`.
+- Penanganan PID yang tidak ditemukan berjalan dengan benar.
+
+## Catatan Keamanan
+
+Mosquitto pada konfigurasi pengujian masih menggunakan `allow_anonymous true` untuk mempermudah pengujian komunikasi MQTT. Konfigurasi ini ditujukan untuk lingkungan pengembangan dan bukan konfigurasi produksi.
+
+---
